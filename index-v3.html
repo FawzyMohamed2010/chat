@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#075e54">
+<title>يوسف شات</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:#efeae2;color:#111;font-size:16px;overscroll-behavior:none}
+  #app{position:relative;height:100%;overflow:hidden}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;background:#efeae2}
+  .screen.active{display:flex}
+
+  /* ===== شاشة الدخول ===== */
+  #authScreen{background:#075e54;justify-content:center;padding:18px}
+  .card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+  .card h1{margin:0 0 4px;font-size:22px;text-align:center}
+  .card .sub{margin:0 0 14px;text-align:center;color:#667781;font-size:13px}
+  .tabs{display:flex;gap:8px;margin-bottom:14px}
+  .tabs button{flex:1;padding:10px;border:0;border-radius:10px;background:#e9edef;color:#3b4a54;font-size:15px;font-family:inherit}
+  .tabs button.on{background:#075e54;color:#fff}
+  label{display:block;font-size:13px;color:#54656f;margin:10px 0 4px}
+  input{width:100%;padding:12px;border:1px solid #d1d7db;border-radius:10px;font-size:16px;font-family:inherit;background:#fff;color:#111}
+  input:focus{outline:2px solid #25d366;outline-offset:-1px}
+  .btn{width:100%;margin-top:14px;padding:13px;border:0;border-radius:10px;background:#25d366;color:#fff;font-size:17px;font-weight:600;font-family:inherit}
+  .btn:disabled{opacity:.6}
+  .note{margin:10px 0 0;font-size:13px;min-height:18px;color:#667781}
+  .note:empty{display:none}
+  .note.err{color:#c0392b}
+  .note.ok{color:#128c7e}
+  .warn{margin:12px 0 0;font-size:12px;color:#8696a0;text-align:center;line-height:1.5}
+
+  /* ===== الشاشة الرئيسية ===== */
+  header{display:flex;align-items:center;gap:8px;background:#075e54;color:#fff;padding:12px 14px;font-size:17px;font-weight:600}
+  header .grow{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  header button{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:8px;padding:6px 10px;font-size:14px;font-family:inherit}
+  .searchbar{display:flex;gap:8px;padding:10px;background:#f0f2f5}
+  .searchbar input{flex:1}
+  .searchbar button{padding:0 16px;border:0;border-radius:10px;background:#075e54;color:#fff;font-size:15px;font-family:inherit}
+  #mainScreen{background:#fff}
+  #searchMsg{padding:0 12px;background:#fff}
+  #searchResult{background:#fff}
+  #searchResult{padding:0 12px 8px}
+  #chatList{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff}
+  .row{display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid #f0f2f5;cursor:pointer}
+  .row:active{background:#f5f6f6}
+  .avatar{width:44px;height:44px;border-radius:50%;background:#128c7e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;flex:0 0 44px}
+  .row .txt{flex:1;min-width:0}
+  .row .name{font-size:16px;font-weight:600;margin-bottom:2px}
+  .row .last{font-size:13px;color:#667781;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .empty{padding:24px 16px;color:#8696a0;text-align:center;font-size:14px;line-height:1.6}
+
+  /* ===== شاشة المحادثة ===== */
+  #messages{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 8px 4px;display:flex;flex-direction:column;gap:6px}
+  .bubble{max-width:82%;padding:8px 10px;border-radius:12px;font-size:15px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+  .bubble.me{align-self:flex-end;background:#d9fdd3;border-bottom-left-radius:4px}
+  .bubble.them{align-self:flex-start;background:#fff;border-bottom-right-radius:4px}
+  .bubble .t{display:block;font-size:11px;color:#667781;margin-top:2px;text-align:left}
+  #sendForm{display:flex;gap:8px;padding:8px;background:#f0f2f5}
+  #sendForm input{flex:1;border-radius:22px;padding:11px 14px}
+  #sendForm button{width:64px;height:44px;border:0;border-radius:22px;background:#25d366;color:#fff;font-size:15px;font-family:inherit;font-weight:700;flex:0 0 64px}
+  #chatMsg{margin:0;padding:0 12px 6px;background:#f0f2f5}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- الدخول / حساب جديد -->
+  <section id="authScreen" class="screen active">
+    <div class="card">
+      <h1>يوسف شات</h1>
+      <p class="sub">شات بسيط بينك وبين صحابك</p>
+      <div class="tabs">
+        <button id="tabLogin" class="on" type="button">دخول</button>
+        <button id="tabSignup" type="button">حساب جديد</button>
+      </div>
+      <form id="authForm">
+        <label for="username">اسم المستخدم</label>
+        <input id="username" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="مثال: youssef">
+        <label for="password">كلمة السر</label>
+        <input id="password" type="password" dir="ltr" placeholder="6 حروف أو أرقام على الأقل">
+        <button class="btn" id="authBtn" type="submit">دخول</button>
+      </form>
+      <p class="note" id="authMsg"></p>
+      <p class="warn">احفظ كلمة السر كويس: مفيش استرجاع بكلمة سر منسية، والحساب بيروح لو ضاعت.</p>
+    </div>
+  </section>
+
+  <!-- المحادثات -->
+  <section id="mainScreen" class="screen">
+    <header>
+      <span class="grow" id="meLabel"></span>
+      <button id="logoutBtn" type="button">خروج</button>
+    </header>
+    <div class="searchbar">
+      <input id="searchInput" dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="اسم مستخدم صاحبك">
+      <button id="searchBtn" type="button">بحث</button>
+    </div>
+    <p class="note" id="searchMsg"></p>
+    <div id="searchResult"></div>
+    <div id="chatList"></div>
+  </section>
+
+  <!-- المحادثة -->
+  <section id="chatScreen" class="screen">
+    <header>
+      <button id="backBtn" type="button">رجوع</button>
+      <span class="grow" id="chatTitle"></span>
+    </header>
+    <div id="messages"></div>
+    <p class="note" id="chatMsg"></p>
+    <form id="sendForm">
+      <input id="msgInput" placeholder="اكتب رسالة" autocomplete="off">
+      <button type="submit">إرسال</button>
+    </form>
+  </section>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
+         signInWithEmailAndPassword, signOut, deleteUser } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc,
+         collection, query, where, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD-UA7ojoQlcB-HlhK3xCOAh8wn49CiFKw",
+  authDomain: "youssefchat.firebaseapp.com",
+  projectId: "youssefchat",
+  storageBucket: "youssefchat.firebasestorage.app",
+  messagingSenderId: "907142376643",
+  appId: "1:907142376643:web:4dfb13390fee0651b14676",
+  measurementId: "G-BGN5CY8D6M"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const EMAIL_DOMAIN = "@youssefchat.local";
+const NAME_RE = /^[a-z0-9_]{3,20}$/;
+const $ = (id) => document.getElementById(id);
+
+const state = {
+  uid: null,
+  username: null,
+  chatId: null,
+  otherName: null,
+  unsubChats: null,
+  unsubMsgs: null,
+  lastCount: 0
+};
+const nameCache = new Map();
+let authMode = "login";
+let signupBusy = false;
+
+function show(id) {
+  ["authScreen", "mainScreen", "chatScreen"].forEach(function (s) {
+    $(s).classList.toggle("active", s === id);
+  });
+}
+
+function setNote(el, text, kind) {
+  el.textContent = text || "";
+  el.className = "note" + (kind === "ok" ? " ok" : kind === "err" ? " err" : "");
+}
+
+function normName(v) {
+  return (v || "").trim().toLowerCase();
+}
+
+/* اسم المستخدم إنجليزي، فبنعزله عن العربي عشان يظهر صح في RTL */
+function setUser(el, name) {
+  el.textContent = "";
+  const b = document.createElement("bdi");
+  b.textContent = "@" + name;
+  el.appendChild(b);
+}
+
+function emailFor(name) {
+  return name + EMAIL_DOMAIN;
+}
+
+function errText(e) {
+  const code = (e && e.code) || "";
+  const map = {
+    "auth/invalid-credential": "الاسم أو كلمة السر غلط.",
+    "auth/wrong-password": "الاسم أو كلمة السر غلط.",
+    "auth/user-not-found": "الاسم أو كلمة السر غلط.",
+    "auth/invalid-email": "اسم المستخدم فيه حروف مش مسموحة.",
+    "auth/email-already-in-use": "الاسم ده محجوز، اختار غيره.",
+    "app/taken": "الاسم ده محجوز، اختار غيره.",
+    "auth/weak-password": "كلمة السر قصيرة، خليها 6 على الأقل.",
+    "auth/too-many-requests": "محاولات كتير، استنى شوية وجرب تاني.",
+    "auth/network-request-failed": "النت واقع، جرب تاني.",
+    "auth/operation-not-allowed": "تسجيل الدخول بالإيميل/الباسورد مش متفعل في Firebase.",
+    "auth/configuration-not-found": "تسجيل الدخول بالإيميل/الباسورد لسه مش متفعل في Firebase.",
+    "permission-denied": "مفيش صلاحية: قواعد Firestore (Rules) مش منشورة صح.",
+    "unavailable": "مش قادر اوصل للسيرفر، اتأكد من النت.",
+    "failed-precondition": "محتاج تفهرس الداتا في Firestore."
+  };
+  return map[code] || "حصلت مشكلة: " + (code || (e && e.message) || "غير معروفة");
+}
+
+/* ---------- التبديل بين دخول وحساب جديد ---------- */
+$("tabLogin").onclick = function () {
+  authMode = "login";
+  $("tabLogin").classList.add("on");
+  $("tabSignup").classList.remove("on");
+  $("authBtn").textContent = "دخول";
+  setNote($("authMsg"), "");
+};
+$("tabSignup").onclick = function () {
+  authMode = "signup";
+  $("tabSignup").classList.add("on");
+  $("tabLogin").classList.remove("on");
+  $("authBtn").textContent = "اعمل حساب";
+  setNote($("authMsg"), "");
+};
+
+/* ---------- تسجيل الدخول / حساب جديد ---------- */
+$("authForm").onsubmit = async function (ev) {
+  ev.preventDefault();
+  const name = normName($("username").value);
+  const pw = $("password").value;
+  const note = $("authMsg");
+  if (!NAME_RE.test(name)) {
+    setNote(note, "اسم المستخدم: حروف إنجليزي وأرقام و _ بس، من 3 لـ 20 حرف.", "err");
+    return;
+  }
+  if (pw.length < 6) {
+    setNote(note, "كلمة السر لازم 6 حروف أو أرقام على الأقل.", "err");
+    return;
+  }
+  $("authBtn").disabled = true;
+  setNote(note, "لحظة...");
+  try {
+    if (authMode === "signup") {
+      signupBusy = true;
+      const cred = await createUserWithEmailAndPassword(auth, emailFor(name), pw);
+      try {
+        const taken = await getDoc(doc(db, "usernames", name));
+        if (taken.exists()) {
+          const e4 = new Error("taken"); e4.code = "app/taken"; throw e4;
+        }
+        await setDoc(doc(db, "users", cred.user.uid), {
+          username: name,
+          usernameLower: name,
+          createdAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "usernames", name), { uid: cred.user.uid });
+      } catch (e2) {
+        try { await deleteUser(cred.user); } catch (e3) {}
+        signupBusy = false;
+        throw e2;
+      }
+      signupBusy = false;
+      state.uid = cred.user.uid;
+      state.username = name;
+      setUser($("meLabel"), name);
+      $("password").value = "";
+      setNote(note, "");
+      show("mainScreen");
+      startChats();
+    } else {
+      await signInWithEmailAndPassword(auth, emailFor(name), pw);
+      $("password").value = "";
+      setNote(note, "");
+    }
+  } catch (e) {
+    setNote(note, errText(e), "err");
+  } finally {
+    $("authBtn").disabled = false;
+  }
+};
+
+/* ---------- حالة الدخول ---------- */
+onAuthStateChanged(auth, async function (user) {
+  if (signupBusy) return;
+  if (!user) {
+    if (state.unsubChats) { state.unsubChats(); state.unsubChats = null; }
+    if (state.unsubMsgs) { state.unsubMsgs(); state.unsubMsgs = null; }
+    state.uid = null;
+    state.username = null;
+    show("authScreen");
+    return;
+  }
+  try {
+    const snap = await getDoc(doc(db, "users", user.uid));
+    if (!snap.exists()) {
+      await signOut(auth);
+      setNote($("authMsg"), "مش لاقي بيانات الحساب ده، جرّب تعمل حساب جديد.", "err");
+      return;
+    }
+    state.uid = user.uid;
+    state.username = snap.data().username;
+    setUser($("meLabel"), state.username);
+    show("mainScreen");
+    startChats();
+  } catch (e) {
+    setNote($("authMsg"), errText(e), "err");
+  }
+});
+
+/* ---------- قائمة المحادثات ---------- */
+function startChats() {
+  if (state.unsubChats) state.unsubChats();
+  const q = query(collection(db, "chats"), where("members", "array-contains", state.uid));
+  state.unsubChats = onSnapshot(q, function (snap) {
+    const list = [];
+    snap.forEach(function (d) {
+      const c = d.data();
+      list.push({
+        id: d.id,
+        members: c.members || [],
+        lastMessage: c.lastMessage || "",
+        lastTs: c.lastTs || 0
+      });
+    });
+    list.sort(function (a, b) { return (b.lastTs || 0) - (a.lastTs || 0); });
+    renderChats(list);
+  }, function (e) {
+    $("chatList").textContent = "";
+    const p = document.createElement("p");
+    p.className = "empty";
+    p.textContent = errText(e);
+    $("chatList").appendChild(p);
+  });
+}
+
+async function displayName(uid) {
+  if (nameCache.has(uid)) return nameCache.get(uid);
+  try {
+    const s = await getDoc(doc(db, "users", uid));
+    const n = s.exists() ? s.data().username : "مستخدم";
+    nameCache.set(uid, n);
+    return n;
+  } catch (e) {
+    return "مستخدم";
+  }
+}
+
+function renderChats(list) {
+  const box = $("chatList");
+  box.textContent = "";
+  if (!list.length) {
+    const p = document.createElement("p");
+    p.className = "empty";
+    p.textContent = "لسه مفيش محادثات. ابحث باسم مستخدم صاحبك فوق وابدأ.";
+    box.appendChild(p);
+    return;
+  }
+  list.forEach(function (c) {
+    const otherUid = c.members.filter(function (m) { return m !== state.uid; })[0];
+    const row = document.createElement("div");
+    row.className = "row";
+    const av = document.createElement("div");
+    av.className = "avatar";
+    av.textContent = "؟";
+    const txt = document.createElement("div");
+    txt.className = "txt";
+    const nm = document.createElement("div");
+    nm.className = "name";
+    nm.textContent = "…";
+    const last = document.createElement("div");
+    last.className = "last";
+    last.textContent = c.lastMessage || "ابدأ الكلام";
+    txt.appendChild(nm);
+    txt.appendChild(last);
+    row.appendChild(av);
+    row.appendChild(txt);
+    row.onclick = function () {
+      openChat(otherUid, nm.textContent.replace(/^@/, ""), c.id);
+    };
+    box.appendChild(row);
+    displayName(otherUid).then(function (n) {
+      setUser(nm, n);
+      av.textContent = n.charAt(0).toUpperCase();
+    });
+  });
+}
+
+/* ---------- البحث عن صاحب ---------- */
+$("searchBtn").onclick = doSearch;
+$("searchInput").onkeydown = function (ev) {
+  if (ev.key === "Enter") { ev.preventDefault(); doSearch(); }
+};
+
+async function doSearch() {
+  const name = normName($("searchInput").value);
+  const out = $("searchResult");
+  out.textContent = "";
+  setNote($("searchMsg"), "");
+  if (!NAME_RE.test(name)) {
+    setNote($("searchMsg"), "اكتب اسم مستخدم صحيح: 3 لـ 20 حرف إنجليزي أو أرقام أو _", "err");
+    return;
+  }
+  if (name === state.username) {
+    setNote($("searchMsg"), "ده اسمك انت، ابحث عن صاحبك.", "err");
+    return;
+  }
+  setNote($("searchMsg"), "بدور...");
+  try {
+    const u = await getDoc(doc(db, "usernames", name));
+    if (!u.exists()) {
+      setNote($("searchMsg"), "مفيش حد بالاسم ده.", "err");
+      return;
+    }
+    const uid = u.data().uid;
+    const uname = await displayName(uid);
+    setNote($("searchMsg"), "");
+    const btn = document.createElement("button");
+    btn.className = "btn";
+    btn.type = "button";
+    btn.textContent = "ابدأ محادثة مع ";
+    var bd = document.createElement("bdi");
+    bd.textContent = "@" + uname;
+    btn.appendChild(bd);
+    btn.onclick = function () { openChat(uid, uname); };
+    out.appendChild(btn);
+  } catch (e) {
+    setNote($("searchMsg"), errText(e), "err");
+  }
+}
+
+/* ---------- فتح محادثة ---------- */
+async function openChat(otherUid, otherName, knownId) {
+  if (!state.uid || !otherUid) return;
+  const chatId = knownId || [state.uid, otherUid].sort().join("_");
+  try {
+    const ref = doc(db, "chats", chatId);
+    let exists = false;
+    try { const snap = await getDoc(ref); exists = snap.exists(); } catch (e0) { exists = false; }
+    if (!exists) {
+      await setDoc(ref, {
+        members: [state.uid, otherUid],
+        lastMessage: "",
+        lastTs: Date.now(),
+        updatedAt: serverTimestamp()
+      });
+    }
+    state.chatId = chatId;
+    state.otherName = otherName;
+    state.lastCount = 0;
+    setUser($("chatTitle"), otherName);
+    $("messages").textContent = "";
+    setNote($("chatMsg"), "");
+    show("chatScreen");
+    watchMessages(chatId);
+  } catch (e) {
+    setNote($("searchMsg"), errText(e), "err");
+  }
+}
+
+function watchMessages(chatId) {
+  if (state.unsubMsgs) state.unsubMsgs();
+  const q = query(collection(db, "chats", chatId, "messages"));
+  state.unsubMsgs = onSnapshot(q, function (snap) {
+    const msgs = [];
+    snap.forEach(function (d) {
+      const m = d.data();
+      msgs.push({ id: d.id, senderId: m.senderId, text: m.text || "", ts: m.ts || 0 });
+    });
+    msgs.sort(function (a, b) { return a.ts - b.ts; });
+    renderMessages(msgs);
+  }, function (e) {
+    setNote($("chatMsg"), errText(e), "err");
+  });
+}
+
+function renderMessages(msgs) {
+  const box = $("messages");
+  box.textContent = "";
+  if (!msgs.length) {
+    const p = document.createElement("p");
+    p.className = "empty";
+    p.textContent = "مفيش رسايل لسه. اكتب أول رسالة 👋";
+    box.appendChild(p);
+  }
+  msgs.forEach(function (m) {
+    const b = document.createElement("div");
+    b.className = "bubble " + (m.senderId === state.uid ? "me" : "them");
+    b.textContent = m.text;
+    const t = document.createElement("span");
+    t.className = "t";
+    t.textContent = m.ts ? new Date(m.ts).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }) : "";
+    b.appendChild(t);
+    box.appendChild(b);
+  });
+  if (msgs.length !== state.lastCount) {
+    state.lastCount = msgs.length;
+    box.scrollTop = box.scrollHeight;
+  }
+}
+
+/* ---------- إرسال رسالة ---------- */
+$("sendForm").onsubmit = async function (ev) {
+  ev.preventDefault();
+  const input = $("msgInput");
+  const text = input.value.trim();
+  if (!text || !state.chatId) return;
+  if (text.length > 2000) {
+    setNote($("chatMsg"), "الرسالة طويلة أوي، قصرها شوية.", "err");
+    return;
+  }
+  input.value = "";
+  setNote($("chatMsg"), "");
+  try {
+    await addDoc(collection(db, "chats", state.chatId, "messages"), {
+      senderId: state.uid,
+      text: text,
+      ts: Date.now()
+    });
+    await updateDoc(doc(db, "chats", state.chatId), {
+      lastMessage: text.slice(0, 200),
+      lastTs: Date.now()
+    });
+  } catch (e) {
+    input.value = text;
+    setNote($("chatMsg"), errText(e), "err");
+  }
+};
+
+/* ---------- رجوع / خروج ---------- */
+$("backBtn").onclick = function () {
+  if (state.unsubMsgs) { state.unsubMsgs(); state.unsubMsgs = null; }
+  state.chatId = null;
+  show("mainScreen");
+};
+
+$("logoutBtn").onclick = async function () {
+  try { await signOut(auth); } catch (e) {}
+  nameCache.clear();
+  $("username").value = "";
+  $("password").value = "";
+  setNote($("authMsg"), "خرجت من الحساب.", "ok");
+  show("authScreen");
+};
+</script>
+</body>
+</html>
