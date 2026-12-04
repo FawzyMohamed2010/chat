@@ -192,6 +192,7 @@ function errText(e) {
     "auth/user-not-found": "الاسم أو كلمة السر غلط.",
     "auth/invalid-email": "اسم المستخدم فيه حروف مش مسموحة.",
     "auth/email-already-in-use": "الاسم ده محجوز، اختار غيره.",
+    "app/taken": "الاسم ده محجوز، اختار غيره.",
     "auth/weak-password": "كلمة السر قصيرة، خليها 6 على الأقل.",
     "auth/too-many-requests": "محاولات كتير، استنى شوية وجرب تاني.",
     "auth/network-request-failed": "النت واقع، جرب تاني.",
@@ -238,14 +239,13 @@ $("authForm").onsubmit = async function (ev) {
   setNote(note, "لحظة...");
   try {
     if (authMode === "signup") {
-      const taken = await getDoc(doc(db, "usernames", name));
-      if (taken.exists()) {
-        setNote(note, "الاسم ده محجوز، اختار غيره.", "err");
-        return;
-      }
       signupBusy = true;
       const cred = await createUserWithEmailAndPassword(auth, emailFor(name), pw);
       try {
+        const taken = await getDoc(doc(db, "usernames", name));
+        if (taken.exists()) {
+          const e4 = new Error("taken"); e4.code = "app/taken"; throw e4;
+        }
         await setDoc(doc(db, "users", cred.user.uid), {
           username: name,
           usernameLower: name,
